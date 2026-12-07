@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Library</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+        h1 { margin-bottom: .25rem; }
+        h2 { margin-top: 2rem; border-bottom: 2px solid #eee; padding-bottom: .25rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+        input, select, button { padding: .35rem .5rem; font: inherit; }
+        form { display: inline; }
+        .msg { padding: .6rem .8rem; border-radius: 6px; margin: 1rem 0; }
+        .ok { background: #e6f6ea; color: #14532d; }
+        .err { background: #fdeaea; color: #7f1d1d; }
+        .badge { padding: .15rem .5rem; border-radius: 999px; font-size: .85rem; }
+        .available { background: #e6f6ea; color: #14532d; }
+        .out { background: #fff1d6; color: #7a4b00; }
+        .muted { color: #666; font-size: .9rem; }
+    </style>
+</head>
+<body>
+<h1>Library</h1>
+<p class="muted">Students can have up to <span th:text="${maxLoans}">3</span> books at a time.
+    REST API docs: <a href="/swagger-ui.html">Swagger UI</a></p>
+
+<div class="msg ok" th:if="${message}" th:text="${message}"></div>
+<div class="msg err" th:if="${error}" th:text="${error}"></div>
+
+<h2>Books</h2>
+
+<form action="/add" method="post">
+    <input name="title" placeholder="Book title" required>
+    <input name="author" placeholder="Author" required>
+    <button type="submit">Add Book</button>
+</form>
+
+<p class="muted" th:if="${#lists.isEmpty(books)}">No books yet.</p>
+
+<table th:unless="${#lists.isEmpty(books)}">
+    <thead>
+    <tr><th>Title / author</th><th>Status</th><th>Checkout</th><th></th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="book : ${books}">
+        <td>
+            <form th:action="@{/update/{id}(id=${book.id})}" method="post">
+                <input name="title" th:value="${book.title}" required>
+                <input name="author" th:value="${book.author}" required>
+                <button type="submit">Save</button>
+            </form>
+        </td>
+        <td>
+            <span class="badge available" th:if="${book.checkedOutBy == null}">Available</span>
+            <span class="badge out" th:if="${book.checkedOutBy != null}"
+                  th:text="${book.checkedOutBy.name} + ' since ' + ${book.checkedOutDate}">Checked out</span>
+        </td>
+        <td>
+            <!-- available: pick a student and check out -->
+            <form th:if="${book.checkedOutBy == null}"
+                  th:action="@{/checkout/{id}(id=${book.id})}" method="post">
+                <select name="studentId" required>
+                    <option value="" disabled selected>Student...</option>
+                    <option th:each="s : ${students}" th:value="${s.id}" th:text="${s.name}"></option>
+                </select>
+                <button type="submit">Check out</button>
+            </form>
+            <!-- checked out: return -->
+            <form th:if="${book.checkedOutBy != null}"
+                  th:action="@{/return/{id}(id=${book.id})}" method="post">
+                <button type="submit">Return</button>
+            </form>
+        </td>
+        <td>
+            <form th:action="@{/delete/{id}(id=${book.id})}" method="post">
+                <button type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<h2>Students</h2>
+
+<form action="/students/add" method="post">
+    <input name="name" placeholder="Student name" required>
+    <input name="email" type="email" placeholder="Email" required>
+    <button type="submit">Add Student</button>
+</form>
+
+<p class="muted" th:if="${#lists.isEmpty(students)}">No students yet. Add one to start checking out books.</p>
+
+<table th:unless="${#lists.isEmpty(students)}">
+    <thead>
+    <tr><th>Name</th><th>Email</th><th>Books out</th><th></th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="s : ${students}">
+        <td th:text="${s.name}">Name</td>
+        <td th:text="${s.email}">email</td>
+        <td th:text="${loanCounts.getOrDefault(s.id, 0L)} + ' / ' + ${maxLoans}">0 / 3</td>
+        <td>
+            <form th:action="@{/students/delete/{id}(id=${s.id})}" method="post">
+                <button type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>
